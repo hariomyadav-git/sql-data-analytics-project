@@ -1,0 +1,218 @@
+/*
+===============================================================================
+Exploratory Data Analysis (EDA) - Gold Layer (dw_gold)
+===============================================================================
+Purpose:
+    Explore the structure, dimensions, date ranges, key business measures,
+    magnitude breakdowns, and product rankings in the 'dw_gold' Star Schema.
+
+Prerequisite:
+    Requires 'dw_gold' views (fact_sales, dim_customers, dim_products) from:
+    https://github.com/hariomyadav-git/sql-data-warehouse-project
+===============================================================================
+*/
+
+USE dw_gold;
+
+-- ----------------------------------------------------------------------------
+-- 1. Database Exploration
+-- ----------------------------------------------------------------------------
+
+-- Explore all objects (tables and views) in the data warehouse databases
+SELECT *
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_SCHEMA IN ('dw_gold', 'dw_silver', 'dw_bronze');
+
+-- Explore all columns in the dim_customers view
+SELECT *
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = 'dw_gold'
+  AND TABLE_NAME = 'dim_customers';
+
+
+-- ----------------------------------------------------------------------------
+-- 2. Dimension Exploration
+--    Identify unique values / categories in each dimension using DISTINCT
+-- ----------------------------------------------------------------------------
+
+-- List all unique customer countries
+SELECT DISTINCT country
+FROM dim_customers
+ORDER BY country;
+
+-- List all unique product categories, subcategories, and product names
+SELECT DISTINCT
+    category,
+    subcategory,
+    product_name
+FROM dim_products
+ORDER BY category, subcategory, product_name;
+
+
+-- ----------------------------------------------------------------------------
+-- 3. Date Exploration (Timespan)
+-- ----------------------------------------------------------------------------
+
+-- Find the oldest and youngest customer birthdates
+SELECT
+    MIN(birthdate) AS oldest_birthdate,
+    MAX(birthdate) AS youngest_birthdate
+FROM dim_customers;
+
+-- Find the earliest and latest customer account creation dates
+SELECT
+    MIN(create_date) AS first_create_date,
+    MAX(create_date) AS last_create_date
+FROM dim_customers;
+
+-- Find the first and last order dates
+SELECT
+    MIN(order_date) AS first_order_date,
+    MAX(order_date) AS last_order_date
+FROM fact_sales;
+
+
+-- ----------------------------------------------------------------------------
+-- 4. Measure Exploration (Key Metrics)
+-- ----------------------------------------------------------------------------
+
+-- Calculate core sales KPIs
+SELECT
+    SUM(sales_amount)            AS total_sales,
+    SUM(quantity)                AS total_items_sold,
+    COUNT(DISTINCT order_number) AS total_orders,
+    ROUND(AVG(price), 2)         AS avg_price
+FROM fact_sales;
+
+-- Count total active products
+SELECT
+    COUNT(DISTINCT product_key) AS total_products
+FROM dim_products;
+
+-- Count total customers
+SELECT
+    COUNT(DISTINCT customer_key) AS total_customers
+FROM dim_customers;
+
+-- Count total customers who have placed at least one order
+SELECT
+    COUNT(DISTINCT customer_key) AS total_customers_with_orders
+FROM dim_customers
+WHERE customer_key IN (SELECT customer_key FROM fact_sales);
+
+-- Alternative (faster): count distinct customers directly from fact_sales
+SELECT
+    COUNT(DISTINCT customer_key) AS total_customers_with_orders
+FROM fact_sales;
+
+
+-- ----------------------------------------------------------------------------
+-- 5. Report All Big Numbers in One Place
+-- ----------------------------------------------------------------------------
+
+SELECT 'Total Sales'     AS measure_name, SUM(sales_amount)            AS measure_value FROM fact_sales
+UNION ALL
+SELECT 'Total Items Sold',                SUM(quantity)                                 FROM fact_sales
+UNION ALL
+SELECT 'Total Products',                  COUNT(DISTINCT product_key)                   FROM dim_products
+UNION ALL
+SELECT 'Total Customers',                 COUNT(DISTINCT customer_key)                  FROM dim_customers;
+
+
+-- ----------------------------------------------------------------------------
+-- 6. Magnitude Analysis (Compare Measure Values by Category)
+-- ----------------------------------------------------------------------------
+
+-- Total customers by country
+SELECT
+    country,
+    COUNT(customer_key) AS total_customers
+FROM dim_customers
+GROUP BY country
+ORDER BY total_customers DESC;
+
+-- Total customers by gender
+SELECT
+    gender,
+    COUNT(customer_key) AS total_customers
+FROM dim_customers
+GROUP BY gender
+ORDER BY total_customers DESC;
+
+-- Total products by category
+SELECT
+    category,
+    COUNT(product_key) AS total_products
+FROM dim_products
+GROUP BY category
+ORDER BY total_products DESC;
+
+-- Average product cost by category
+SELECT
+    category,
+    ROUND(AVG(cost), 2) AS avg_cost
+FROM dim_products
+GROUP BY category
+ORDER BY avg_cost DESC;
+
+-- Total sales revenue generated by each category
+SELECT
+    p.category,
+    COALESCE(SUM(s.sales_amount), 0) AS total_sales
+FROM fact_sales AS s
+LEFT JOIN dim_products AS p
+    ON p.product_key = s.product_key
+GROUP BY p.category
+ORDER BY total_sales DESC;
+
+-- Total sales revenue generated by each customer
+SELECT
+    c.customer_key,
+    c.first_name,
+    c.last_name,
+    SUM(s.sales_amount) AS total_sales
+FROM fact_sales AS s
+LEFT JOIN dim_customers AS c
+    ON c.customer_key = s.customer_key
+GROUP BY
+    c.customer_key,
+    c.first_name,
+    c.last_name
+ORDER BY total_sales DESC;
+
+-- Total items sold by customer country
+SELECT
+    c.country,
+    SUM(s.quantity) AS total_items_sold
+FROM fact_sales AS s
+LEFT JOIN dim_customers AS c
+    ON s.customer_key = c.customer_key
+GROUP BY c.country
+ORDER BY total_items_sold DESC;
+
+
+-- ----------------------------------------------------------------------------
+-- 7. Ranking Analysis (Order Dimension Values by Measures)
+-- ----------------------------------------------------------------------------
+
+-- Bottom 5 worst-performing products by total sales
+SELECT
+    p.product_name,
+    SUM(s.sales_amount) AS total_sales
+FROM fact_sales AS s
+LEFT JOIN dim_products AS p
+    ON s.product_key = p.product_key
+GROUP BY p.product_name
+ORDER BY total_sales ASC
+LIMIT 5;
+
+-- Alternative using DENSE_RANK()
+-- SELECT
+--     p.product_name,
+--     SUM(s.sales_amount) AS total_sales,
+--     DENSE_RANK() OVER (ORDER BY SUM(s.sales_amount) ASC) AS rnk
+-- FROM fact_sales AS s
+-- LEFT JOIN dim_products AS p
+--     ON s.product_key = p.product_key
+-- GROUP BY p.product_name
+-- LIMIT 5;
