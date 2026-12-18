@@ -2,7 +2,7 @@
 
 > **Continuation of Data Warehouse Project:** This repository is **Part 2** of my end-to-end data engineering & analytics workflow. All scripts in this project run on the **`dw_gold`** Star Schema views (`fact_sales`, `dim_customers`, `dim_products`) built in **[sql-data-warehouse-project](https://github.com/hariomyadav-git/sql-data-warehouse-project)**. Build and populate that repository first before running the scripts here.
 
-> **AI Usage Disclosure:** All SQL logic, analytical queries, data modeling decisions, and database workflows in this repository were written and tested by me in MySQL Workbench while learning along the SQL with Bara curriculum (adapted from SQL Server/T-SQL to MySQL). AI tools were used strictly for formatting SQL indentation, cleaning up typos, rephrasing inline comments for readability, and structuring documentation/Markdown guides.
+> **AI Usage:** AI tools were used strictly for formatting SQL indentation, cleaning up typos, rephrasing inline comments for readability, and structuring documentation/Markdown guides.
 
 ---
 
