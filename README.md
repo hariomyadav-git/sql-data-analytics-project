@@ -149,20 +149,6 @@ Instead of rewriting multi-CTE joins every time you open Power BI or answer an a
 
 ---
 
-## MySQL vs. SQL Server Cheatsheet (Used in This Repo)
-
-Because many tutorials (including Bara's) use SQL Server (T-SQL), keep these syntax swaps handy when translating analytical queries to MySQL:
-
-| Purpose | SQL Server (T-SQL) | MySQL 8.0+ (This Repo) |
-| :--- | :--- | :--- |
-| Limit rows | `SELECT TOP 5 ...` | `SELECT ... LIMIT 5` |
-| Truncate date to month start | `DATETRUNC(month, order_date)` | `DATE_FORMAT(order_date, '%Y-%m-01')` |
-| Date difference (months/years) | `DATEDIFF(month, start_dt, end_dt)` | `TIMESTAMPDIFF(MONTH, start_dt, end_dt)` |
-| Current date | `GETDATE()` | `CURDATE()` |
-| Recreate a view | `DROP VIEW ...; CREATE VIEW ...` | `CREATE OR REPLACE VIEW ...` |
-
----
-
 ## Common Gotchas to Remember Next Time
 
 * **Always add `USE dw_gold;` at the top** of analytical scripts so they run cleanly without relying on a pre-selected default schema in Workbench.
